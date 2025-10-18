@@ -1,6 +1,42 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 export default function FileUploader() {
+  
+  // Function to load all meetings
+  const loadAllMeetings = async () => {
+    try {
+      const retrieveRes = await fetch('http://127.0.0.1:8000/retrieve', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          meeting_titles: null  // null will retrieve all meetings
+        }),
+      });
+
+      if (!retrieveRes.ok) throw new Error('Failed to retrieve meetings');
+      const retrieveData = await retrieveRes.json();
+
+      if (retrieveData.results && Array.isArray(retrieveData.results)) {
+        console.log("Before sorting:", retrieveData.results);
+        // Sort the results to show latest data first - reverse the array to show newest first
+        const sortedResults = [...retrieveData.results].reverse();
+        console.log("After sorting:", sortedResults);
+        setRetrievedData(sortedResults);
+      } else {
+        console.error("Unexpected results format:", retrieveData);
+        setRetrievedData([]);
+      }
+    } catch (err) {
+      console.error('Error loading meetings:', err);
+    }
+  };
+
+  // Load all meetings when component mounts
+  useEffect(() => {
+    loadAllMeetings();
+  }, []);
   const [fileName, setFileName] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [transcription, setTranscription] = useState('');
@@ -79,35 +115,36 @@ const handleFileChange = async (e) => {
     console.log("Info extracted:", infoData);
     // setExtractedInfo(infoData.info); // ✅ fix
 
-    // ✅ Properly send meeting title as array
+    // Retrieve all stored meetings
     const retrieveRes = await fetch('http://127.0.0.1:8000/retrieve', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-         // ✅ fix
-    }),
+      method: 'POST',
+      headers: {
+          'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+          meeting_titles: null  // null will retrieve all meetings
+      }),
     });
 
     if (!retrieveRes.ok) throw new Error('Retrieve failed');
-const retrieveData = await retrieveRes.json();
+    const retrieveData = await retrieveRes.json();
 
-console.log("Full retrieve data:", retrieveData);
+    console.log("Full retrieve data:", retrieveData);
 
-if (retrieveData.results && Array.isArray(retrieveData.results.documents)) {
-  const parsed = retrieveData.results.documents.map((docStr) => {
-    try {
-      return JSON.parse(docStr);
-    } catch {
-      return null;
+    // Handle the new response structure
+    if (retrieveData.results && Array.isArray(retrieveData.results)) {
+      // Sort the results to show latest data first - reverse the array to show newest first
+      const sortedResults = [...retrieveData.results].reverse();
+      setRetrievedData(sortedResults);
+    } else {
+      console.error("Unexpected results format:", retrieveData);
+      setRetrievedData([]);
     }
-  }).filter(Boolean);
 
-  setRetrievedData(parsed); // ✅ parsed array of JSON objects
-}
-
-setExtractedInfo(retrieveData.info); // existing info (optional)
+    // Store the extracted info if available
+    if (infoData && infoData.info) {
+      setExtractedInfo(infoData.info);
+    }
   } catch (err) {
     alert(err.message);
   } finally {
@@ -156,28 +193,28 @@ return (
                 <td>{row.Summary}</td>
                 <td>
                   <ul>
-                    {row['Discussion Points']?.map((item, i) => (
+                    {row.Discussion_Points?.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
                   </ul>
                 </td>
                 <td>
                   <ul>
-                    {row['Decisions Made']?.map((item, i) => (
+                    {row.Decisions_Made?.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
                   </ul>
                 </td>
                 <td>
                   <ul>
-                    {row['Action Items']?.map((item, i) => (
+                    {row.Action_Items?.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
                   </ul>
                 </td>
                 <td>
                   <ul>
-                    {row['Relevant Participants']?.map((item, i) => (
+                    {row.Relevant_Participants?.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
                   </ul>
