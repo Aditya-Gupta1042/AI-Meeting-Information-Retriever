@@ -79,38 +79,78 @@ AI Meeting Insights Extractor/
    - Download from: https://ffmpeg.org/download.html  
    - Add the `ffmpeg/bin` directory to your **System Environment Variables → Path**
 
-3. **Python Virtual Environment Setup**  
-   - Create and activate a virtual environment:
-     ```bash
-     python -m venv .venv
-     source .venv/bin/activate   # On Windows: .venv\Scripts\activate
-     ```
-   - Install dependencies:
-     ```bash
-     pip install -r requirements.txt
-     ```
+3. **Install uv** (for Python package management)
+   - Follow instructions at: https://github.com/astral-sh/uv
+   ```bash
+   pip install uv
+   ```
 
 4. **Install Node.js and npm**  
    - Download from: https://nodejs.org/
+
+5. **Python Environment Setup with uv**
+   ```bash
+   # Create and activate virtual environment
+   uv venv
+   .venv\Scripts\activate  # On Windows
+   # source .venv/bin/activate  # On Unix/macOS
+
+   # Install dependencies from lockfile
+   cd backend
+   uv sync   # This will use pyproject.toml and uv.lock for exact versions
+   ```
+
+6. **Frontend Dependencies**
+   ```bash
+   cd ui/react-app
+   npm install
+   ```
 
 ---
 
 ## 🚀 How to Start
 
-Make sure you are in the **root directory**: `AI Meeting Insights Extractor/`
+1. **Start Ollama Service**
+   ```bash
+   # Ensure Ollama is running and the model is pulled
+   ollama pull gemma:2b-instruct
+   # Start Ollama service (if not running)
+   ollama serve
+   ```
 
-### ▶️ Backend (FastAPI)
-```bash
-uvicorn app.main:app --reload
-```
+2. **Start Backend Server**
+   ```bash
+   # Navigate to backend directory
+   cd backend
 
-### ▶️ Frontend (React)
+   # Activate virtual environment
+   .venv\Scripts\activate  # On Windows
+   # source .venv/bin/activate  # On Unix/macOS
 
-```bash
-cd ui/react-app
-npm install
-npm start
-```
+   # Start FastAPI server
+   uvicorn app.main:app
+   ```
+
+3. **Start Frontend Development Server**
+   ```bash
+   # Open a new terminal
+   cd ui/react-app
+   
+   # Start React development server
+   npm start
+   ```
+
+4. **Access the Application**
+   - Frontend will be available at: http://localhost:3000
+   - Backend API will be available at: http://localhost:8000
+   - API documentation will be at: http://localhost:8000/docs
+
+### 🔍 Troubleshooting
+
+- If you see database errors, ensure the `.chroma` directory exists in the backend folder
+- If you get module import errors, make sure you're in the correct directory and virtual environment is activated
+- For audio/video processing errors, verify FFmpeg is properly installed and in your system PATH
+- For LLM-related errors, ensure Ollama service is running and the gemma:2b-instruct model is pulled
 
 ---
 
@@ -151,17 +191,39 @@ npm start
 
 ---
 
-## 📌 Notes
+## 📌 Important Notes
 
-* Always activate the `.venv` before running backend:
-
+### Environment Management
+- Use `uv` for all Python package operations:
   ```bash
-  source .venv/bin/activate   # Windows: .venv\Scripts\activate
+  # Install dependencies from lockfile (recommended)
+  uv sync
+  
+  # Add a new package
+  uv pip install package_name
+  # Then update pyproject.toml with the new dependency
+  
+  # Update lockfile after changing pyproject.toml
+  uv pip compile pyproject.toml -o uv.lock
   ```
 
-* Ensure `ffmpeg` is in your system path for local Whisper transcription.
+### Development
+- Always work within the activated virtual environment
+- Backend changes will auto-reload with uvicorn
+- Frontend changes will auto-reload with npm start
 
-* Ollama must be running in the background for the LLM-related endpoints to work.
+### Data Storage
+- Meeting files are stored in `backend/app/services/files/`
+- Each meeting gets its own folder named after the file
+- ChromaDB stores data in `.chroma/` directory
+- SQLite database is in `backend/app/database/meeting.db`
+
+### Performance
+- First transcription may be slow as Whisper downloads the model
+- For large files:
+  - Video uploads may take time for audio extraction
+  - Audio transcription time depends on file length
+  - LLM processing adds a few seconds per request
 
 ---
 
